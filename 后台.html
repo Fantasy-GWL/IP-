@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访客IP记录后台</title>
+    <style>
+        body{padding:20px;font-family:Arial, sans-serif;}
+        .item{border:1px solid #eee;padding:15px;margin:10px 0;border-radius:8px;}
+        button{padding:10px 20px;margin:5px 5px 20px 0;cursor:pointer;border:none;border-radius:4px;background:#007aff;color:#fff;font-size:16px;}
+        .loading{color:#666;}
+        .error{color:red;}
+    </style>
+</head>
+<body>
+    <h1>访客IP记录</h1>
+    <button onclick="loadData()">🔄 刷新记录</button>
+    <button onclick="clearAll()">🗑️ 清空全部</button>
+    <hr>
+    <div id="content" class="loading">加载中...</div>
+
+<script>
+const DB_URL = "https://api.jsonbin.io/v3/b/662f598ead19ca34f87a7d5d";
+const DB_KEY = "$2a$10$K6dYc1Qy6H1tG5R0n0W6/.t5X9b8y0a7O1P2Q3W4E5R6T7Y8U9I0";
+
+// 读取云端所有访客记录
+function loadData() {
+    document.getElementById("content").innerHTML = "<span class='loading'>加载中...</span>";
+    fetch(`${DB_URL}/latest`)
+    .then(res => {
+        if (!res.ok) throw new Error("请求失败");
+        return res.json();
+    })
+    .then(data => {
+        let list = data.record.list || [];
+        if (list.length === 0) {
+            document.getElementById("content").innerHTML = "<p>暂无访客记录</p>";
+            return;
+        }
+        let html = "";
+        list.reverse().forEach((item, idx) => {
+            html += `
+            <div class="item">
+                <p><strong>访客 ${idx+1}</strong> - ${item.time}</p>
+                <p>IP：${item.ip}</p>
+                <p>地区：${item.country} ${item.region} ${item.city}</p>
+                <p>运营商：${item.isp}</p>
+                <p>系统：${item.os}</p>
+            </div>
+            `;
+        });
+        document.getElementById("content").innerHTML = html;
+    })
+    .catch(err => {
+        document.getElementById("content").innerHTML = `<span class='error'>加载失败，请重试：${err.message}</span>`;
+    });
+}
+
+// 清空所有记录
+function clearAll() {
+    if (!confirm("确定要清空所有记录吗？")) return;
+    fetch(DB_URL, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": DB_KEY
+        },
+        body: JSON.stringify({ list: [] })
+    })
+    .then(() => {
+        alert("已清空所有记录！");
+        loadData();
+    })
+    .catch(err => alert("清空失败：" + err.message));
+}
+
+// 页面加载自动读取记录
+loadData();
+</script>
+</body>
+</html>

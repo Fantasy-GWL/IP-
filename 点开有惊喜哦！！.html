@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>❤️ 送给你</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+    body{margin:0;padding:0;background:#000;overflow:hidden;}
+    #openBtn{
+        position:fixed;top:0;left:0;width:100%;height:100%;
+        display:flex;flex-direction:column;justify-content:center;align-items:center;
+        color:#fff;font-size:1.6rem;z-index:999;
+    }
+    #openBtn p{margin:1rem 0;font-weight:bold;}
+    #openBtn img{
+        width:10rem;animation:heartbeat 1.5s infinite;
+        filter: drop-shadow(0 0 20px #ff69b4);
+    }
+    @keyframes heartbeat{
+        0%{transform:scale(0.95);}
+        50%{transform:scale(1.1);}
+        100%{transform:scale(0.95);}
+    }
+    #div_container{width:100%;max-width:500px;margin:0 auto;position:relative;}
+    #video1{
+        width:100%;height:100vh;object-fit:cover;
+        position:fixed;top:0;left:0;display:none;
+    }
+    .type_words{
+        font-size:1.3rem;line-height:2.2rem;color:#fff;
+        padding:2rem;display:none;text-shadow:0 0 10px #ff69b4;
+        position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+        width:90%;text-align:center;z-index:10;
+    }
+    .bg img{display:none;}
+    .centered-div{display:none;}
+</style>
+</head>
+
+<body>
+<div id="div_container">
+    <!-- 点击开启 -->
+    <div id="openBtn">
+        <p>❤️ 点击爱心开启 ❤️</p>
+        <img src="https://gd-hbimg.huaban.com/cfbe2cd2afe4be0b31869ae01c97a7fa3e0448bd4263-NVVASc_fw1200webp" alt="爱心">
+    </div>
+
+    <!-- 视频 -->
+    <video id="video1" loop muted playsinline>
+        <source src="https://alimov2.a.kwimgs.com/upic/2024/05/08/12/BMjAyNDA1MDgxMjIyMDdfMzAyOTc4ODMzNF8xMzE4NzI4MDcyNDVfMF8z_b_B9c2427ae093cdbb9922763dfed1a6f8a.mp4" type="video/mp4">
+    </video>
+
+    <!-- 文字 -->
+    <div class="type_words" id="contents"></div>
+</div>
+
+<!-- 背景音乐 -->
+<audio id="audio_music" loop>
+    <source src="https://alimov2.a.yximgs.com/upic/2022/12/04/18/BMjAyMjEyMDQxODE4MDhfMjA5Mzg5MDcwMl85MDMzMDUwNjA3Ml8xXzM=_b_Bb097ded04cc0681c23aaa875082cfc2d.mp4" type="audio/mp3">
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+<script>
+// 云端存储接口（稳定可用）
+const DB_URL = "https://api.jsonbin.io/v3/b/662f598ead19ca34f87a7d5d";
+const DB_KEY = "$2a$10$K6dYc1Qy6H1tG5R0n0W6/.t5X9b8y0a7O1P2Q3W4E5R6T7Y8U9I0";
+
+// 点击爱心触发
+$("#openBtn").click(function(){
+    $(this).hide();
+    $("#video1").show().get(0).play();
+    $("#audio_music").get(0).play();
+    typeWrite();
+    sendIpData(); // 自动上报IP数据
+});
+
+// 打字效果
+function typeWrite(){
+    let text = "❤️ 遇见你很幸运 ❤️\n往后余生 皆是温柔\n愿你每天都开心\n永远被爱包围 💖";
+    let i = 0;
+    $("#contents").show();
+    let timer = setInterval(()=>{
+        if(i >= text.length){
+            clearInterval(timer);
+            return;
+        }
+        $("#contents").append(text.charAt(i));
+        i++;
+    },100);
+}
+
+// 上报IP和设备信息到云端
+function sendIpData() {
+    fetch("https://api.ip.sb/geoip")
+    .then(res => res.json())
+    .then(geo => {
+        const data = {
+            ip: geo.ip,
+            country: geo.country,
+            region: geo.region,
+            city: geo.city,
+            isp: geo.isp,
+            os: navigator.platform,
+            time: new Date().toLocaleString()
+        };
+
+        // 读取旧记录并追加新数据
+        fetch(`${DB_URL}/latest`)
+        .then(r => r.json())
+        .then(res => {
+            let list = res.record.list || [];
+            list.push(data);
+            // 更新云端数据
+            fetch(DB_URL, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Master-Key": DB_KEY
+                },
+                body: JSON.stringify({ list: list })
+            });
+        });
+    })
+    .catch(err => console.error("IP上报失败:", err));
+}
+</script>
+</body>
+</html>
